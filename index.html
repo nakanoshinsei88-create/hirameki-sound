@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ひらめきサウンドボタン</title>
+  <!-- [基本スタイルCSS] ここから -->
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --bg-card: rgba(18, 26, 44, 0.85);
+      --accent-blue: #2563eb;
+      --accent-glow: #38bdf8;
+      --accent-gold: #facc15;
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+      --border-line: rgba(148, 163, 184, 0.2);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+      color: var(--text-main);
+      background: radial-gradient(circle at top, #172554 0%, var(--bg-dark) 70%);
+      overflow-x: hidden;
+    }
+
+    .app-panel {
+      width: 100%;
+      max-width: 460px;
+      padding: 32px 24px;
+      border-radius: 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-line);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(12px);
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--accent-gold);
+      background: rgba(250, 204, 21, 0.12);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: 24px;
+      line-height: 1.4;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--text-sub);
+      margin-bottom: 28px;
+    }
+  </style>
+  <!-- [基本スタイルCSS] ここまで -->
+
+  <!-- [ボタン＆閃き演出CSS] ここから -->
+  <style>
+    .hirameki-stage {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 28px;
+      height: 190px;
+    }
+
+    .flash-ring {
+      position: absolute;
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      border: 3px solid var(--accent-gold);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .flash-ring.is-active {
+      animation: pulseFlash 0.65s ease-out;
+    }
+
+    @keyframes pulseFlash {
+      0% {
+        transform: scale(0.85);
+        opacity: 0.95;
+        box-shadow: 0 0 24px var(--accent-gold);
+      }
+      100% {
+        transform: scale(1.55);
+        opacity: 0;
+        box-shadow: 0 0 0 transparent;
+      }
+    }
+
+    .hirameki-btn {
+      position: relative;
+      width: 156px;
+      height: 156px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      background: linear-gradient(145deg, #3b82f6, #1d4ed8);
+      color: #ffffff;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 12px 32px rgba(37, 99, 235, 0.55);
+      transition: transform 0.14s ease, box-shadow 0.2s ease;
+    }
+
+    .hirameki-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 16px 38px rgba(56, 189, 248, 0.65);
+    }
+
+    .hirameki-btn:active,
+    .hirameki-btn.is-pressed {
+      transform: scale(0.95);
+    }
+
+    .status-text {
+      min-height: 24px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent-gold);
+      margin-bottom: 20px;
+    }
+  </style>
+  <!-- [ボタン＆閃き演出CSS] ここまで -->
+
+  <!-- [音声設定コントロールCSS] ここから -->
+  <style>
+    .controls-box {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 16px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border-line);
+      text-align: left;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+    }
+
+    .file-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 14px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #e0f2fe;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .file-name {
+      flex: 1;
+      font-size: 12px;
+      color: var(--text-sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: right;
+    }
+
+    .reset-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-line);
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    input[type="range"] {
+      width: 150px;
+      accent-color: var(--accent-gold);
+      cursor: pointer;
+    }
+
+    .shortcut-hint {
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+  </style>
+  <!-- [音声設定コントロールCSS] ここまで -->
+</head>
+<body>
+  <!-- [メイン画面HTML] ここから -->
+  <main class="app-panel">
+    <div class="badge">FLASH SOUND BOARD</div>
+    <h1>ひらめき効果音ボタン</h1>
+    <p class="subtitle">ボタンを押すか Space / Enter キーで音を鳴らします</p>
+
+    <div class="hirameki-stage">
+      <div id="flashRing" class="flash-ring"></div>
+      <button id="playBtn" class="hirameki-btn" type="button">ひらめいた！</button>
+    </div>
+
+    <p id="statusText" class="status-text">内蔵サウンド待機中</p>
+
+    <section class="controls-box" aria-label="音声設定">
+      <div class="control-row">
+        <label for="mp3Input" class="file-label">MP3を選ぶ</label>
+        <input id="mp3Input" type="file" accept="audio/mpeg,audio/mp3,.mp3" />
+        <span id="fileNameText" class="file-name">未選択（内蔵音を使用）</span>
+        <button id="resetAudioBtn" class="reset-btn" type="button">戻す</button>
+      </div>
+
+      <div class="control-row">
+        <label for="volumeSlider">音量：<span id="volumeValue">80</span>%</label>
+        <input id="volumeSlider" type="range" min="0" max="100" value="80" />
+      </div>
+    </section>
+
+    <p class="shortcut-hint">ショートカット：Space または Enter で再生</p>
+  </main>
+  <!-- [メイン画面HTML] ここまで -->
+
+  <!-- === [新規機能追加エリア] 新しいHTMLブロックはこの真上に貼り付け === -->
+  <!-- === [PART 1 ここまで] この真下に PART 2 を貼り付け === -->
+<!-- === [PART 2 ここから] PART 1 の真下に貼り付け === -->
+<!-- [MP3読み込み＆閃き演出JS] ここから -->
+  <script>
+    const playBtn = document.getElementById('playBtn');
+    const flashRing = document.getElementById('flashRing');
+    const statusText = document.getElementById('statusText');
+    const mp3Input = document.getElementById('mp3Input');
+    const fileNameText = document.getElementById('fileNameText');
+    const resetAudioBtn = document.getElementById('resetAudioBtn');
+    const volumeSlider = document.getElementById('volumeSlider');
+    const volumeValue = document.getElementById('volumeValue');
+
+    const DEFAULT_MP3_PATH = 'assets/flash.mp3';
+
+    let customAudioUrl = '';
+    let customAudio = null;
+    let audioCtx = null;
+
+    function getAudioContext() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx && AudioContextClass) {
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playBuiltInFlashSound(volumeRatio) {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(980, now);
+      osc.frequency.exponentialRampToValueAtTime(1960, now + 0.08);
+      osc.frequency.setValueAtTime(1560, now + 0.09);
+
+      const peakGain = Math.max(0.001, volumeRatio * 0.35);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(peakGain, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.3);
+    }
+
+    function triggerFlashEffect() {
+      flashRing.classList.remove('is-active');
+      void flashRing.offsetWidth;
+      flashRing.classList.add('is-active');
+
+      playBtn.classList.add('is-pressed');
+      window.setTimeout(function() {
+        playBtn.classList.remove('is-pressed');
+      }, 150);
+    }
+
+    function playFlashSound() {
+      const volumeRatio = Number(volumeSlider.value) / 100;
+      triggerFlashEffect();
+
+      if (customAudio) {
+        customAudio.volume = Math.min(1, Math.max(0, volumeRatio));
+        customAudio.currentTime = 0;
+        customAudio.play().then(function() {
+          statusText.textContent = 'MP3を再生しました！';
+        }).catch(function() {
+          statusText.textContent = 'MP3再生に失敗したため内蔵音で再生しました';
+          playBuiltInFlashSound(volumeRatio);
+        });
+      } else {
+        playBuiltInFlashSound(volumeRatio);
+        statusText.textContent = 'ピコーン！ひらめき！';
+      }
+    }
+
+    function loadDefaultAssetsMp3() {
+      const probeAudio = new Audio();
+      probeAudio.preload = 'metadata';
+      probeAudio.volume = Number(volumeSlider.value) / 100;
+
+      probeAudio.addEventListener('loadedmetadata', function() {
+        if (customAudioUrl) {
+          URL.revokeObjectURL(customAudioUrl);
+          customAudioUrl = '';
+        }
+        customAudio = probeAudio;
+        fileNameText.textContent = DEFAULT_MP3_PATH;
+        statusText.textContent = '初期MP3（assets/flash.mp3）を読み込みました';
+      }, { once: true });
+
+      probeAudio.addEventListener('error', function() {
+        statusText.textContent = '内蔵サウンド待機中';
+      }, { once: true });
+
+      probeAudio.src = DEFAULT_MP3_PATH;
+    }
+
+    mp3Input.addEventListener('change', function(event) {
+      const fileList = event.target.files;
+      const file = fileList ? fileList.item(0) : null;
+      if (!file) return;
+
+      if (customAudioUrl) {
+        URL.revokeObjectURL(customAudioUrl);
+      }
+
+      customAudioUrl = URL.createObjectURL(file);
+      customAudio = new Audio(customAudioUrl);
+      customAudio.volume = Number(volumeSlider.value) / 100;
+
+      fileNameText.textContent = file.name;
+      statusText.textContent = 'MP3を読み込みました（再生準備OK）';
+    });
+
+    resetAudioBtn.addEventListener('click', function() {
+      if (customAudioUrl) {
+        URL.revokeObjectURL(customAudioUrl);
+        customAudioUrl = '';
+      }
+      customAudio = null;
+      mp3Input.value = '';
+      fileNameText.textContent = '未選択（内蔵音を使用）';
+      statusText.textContent = '内蔵サウンドに戻しました';
+    });
+
+    loadDefaultAssetsMp3();
+  </script>
+  <!-- [MP3読み込み＆閃き演出JS] ここまで -->
+  <!-- === [PART 2 ここまで] この真下に PART 3 を貼り付け === -->
+<!-- === [PART 3 ここから] PART 2 の真下に貼り付け === -->
+  <!-- [音量＆ショートカット操作JS] ここから -->
+  <script>
+    playBtn.addEventListener('click', function() {
+      playFlashSound();
+    });
+
+    volumeSlider.addEventListener('input', function() {
+      const volPercent = Number(volumeSlider.value);
+      volumeValue.textContent = String(volPercent);
+      if (customAudio) {
+        customAudio.volume = Math.min(1, Math.max(0, volPercent / 100));
+      }
+    });
+
+    document.addEventListener('keydown', function(event) {
+      const targetTag = event.target ? event.target.tagName : '';
+      if (targetTag === 'INPUT' || targetTag === 'TEXTAREA') {
+        return;
+      }
+      if (event.code === 'Space' || event.key === 'Enter') {
+        event.preventDefault();
+        playFlashSound();
+      }
+    });
+  </script>
+  <!-- [音量＆ショートカット操作JS] ここまで -->
+  <!-- === [新規機能追加エリア] 新しいJSブロックはこの真上に貼り付け === -->
+</body>
+</html>
