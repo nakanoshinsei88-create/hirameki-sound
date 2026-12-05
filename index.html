@@ -267,7 +267,7 @@
     const volumeSlider = document.getElementById('volumeSlider');
     const volumeValue = document.getElementById('volumeValue');
 
-    const DEFAULT_MP3_PATH = 'assets/flash.mp3';
+    const DEFAULT_MP3_PATH = './flash.mp3';
 
     let customAudioUrl = '';
     let customAudio = null;
@@ -351,7 +351,7 @@
         }
         customAudio = probeAudio;
         fileNameText.textContent = DEFAULT_MP3_PATH;
-        statusText.textContent = '初期MP3（assets/flash.mp3）を読み込みました';
+        statusText.textContent = '初期MP3（./flash.mp3）を読み込みました';
       }, { once: true });
 
       probeAudio.addEventListener('error', function() {
